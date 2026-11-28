@@ -5,6 +5,7 @@
 **Cómo evoluciona una aplicación Node.js desde un servidor monolítico hasta una plataforma de
 microservicios en contenedores, desplegable en AWS ECS y con un servicio de IA basado en Claude.**
 
+[![CI](https://github.com/zemogc/Microservices_nodejs/actions/workflows/ci.yml/badge.svg)](https://github.com/zemogc/Microservices_nodejs/actions/workflows/ci.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 ![Koa](https://img.shields.io/badge/Koa-3-33333D?logo=koa&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)

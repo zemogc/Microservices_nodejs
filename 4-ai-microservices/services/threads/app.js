@@ -25,7 +25,9 @@ function createApp(data = structuredClone(seed)) {
   });
 
   router.post('/api/threads', (ctx) => {
-    const { title, createdBy, tag = 'general' } = ctx.request.body || {};
+    const { title, createdBy, tag } = ctx.request.body || {};
+    // A missing, null or blank tag falls back to 'general' instead of being stored as "null" or "".
+    const label = tag == null ? '' : String(tag).trim();
     if (typeof title !== 'string' || !title.trim()) ctx.throw(400, 'title is required');
     if (!Number.isInteger(createdBy)) ctx.throw(400, 'createdBy must be a user id');
 
@@ -33,7 +35,7 @@ function createApp(data = structuredClone(seed)) {
       id: nextId++,
       title: title.trim().slice(0, 120),
       createdBy,
-      tag: String(tag).slice(0, 24),
+      tag: (label || 'general').slice(0, 24),
       createdAt: new Date().toISOString(),
     };
     data.threads.push(thread);

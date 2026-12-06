@@ -30,3 +30,13 @@ test('rejects invalid threads', async (t) => {
   assert.equal((await post(`${url}/api/threads`, { title: '', createdBy: 1 })).status, 400);
   assert.equal((await post(`${url}/api/threads`, { title: 'Hola', createdBy: 'finn' })).status, 400);
 });
+
+test('a missing, null or blank tag becomes "general"', async (t) => {
+  const url = await listen(createApp(), t);
+  for (const tag of [undefined, null, '', '   ']) {
+    const created = await (await post(`${url}/api/threads`, { title: 'Sin etiqueta', createdBy: 1, tag })).json();
+    assert.equal(created.tag, 'general', `tag ${JSON.stringify(tag)}`);
+  }
+  const tagged = await (await post(`${url}/api/threads`, { title: 'Con etiqueta', createdBy: 1, tag: '  eventos ' })).json();
+  assert.equal(tagged.tag, 'eventos');
+});

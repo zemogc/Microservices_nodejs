@@ -50,7 +50,10 @@ function createApp(data = structuredClone(seed), { aiUrl = process.env.AI_URL } 
     if (!Number.isInteger(user)) ctx.throw(400, 'user must be a user id');
     if (typeof text !== 'string' || !text.trim()) ctx.throw(400, 'text is required');
 
-    const verdict = await moderate(text, aiUrl, obs.forward(ctx));
+    // Moderate exactly what gets published: the full body (up to 100 kB) could get a post
+    // rejected for text that, cut to 2000 characters, would never have been stored.
+    const clean = text.trim().slice(0, 2000);
+    const verdict = await moderate(clean, aiUrl, obs.forward(ctx));
     if (verdict && verdict.allowed === false) {
       ctx.status = 422;
       ctx.body = { error: 'Post rejected by moderation', moderation: verdict };
@@ -61,7 +64,7 @@ function createApp(data = structuredClone(seed), { aiUrl = process.env.AI_URL } 
       id: nextId++,
       thread,
       user,
-      text: text.trim().slice(0, 2000),
+      text: clean,
       createdAt: new Date().toISOString(),
       moderation: verdict ? { mode: verdict.mode, reason: verdict.reason } : null,
     };

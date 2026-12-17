@@ -45,6 +45,26 @@ test('refuses a post the ai service rejects', async (t) => {
   assert.equal((await res.json()).moderation.reason, 'insultos');
 });
 
+test('moderates exactly the text that gets published', async (t) => {
+  const received = [];
+  const aiUrl = await listen((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      received.push(JSON.parse(body).text);
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ allowed: true, reason: 'ok', mode: 'demo' }));
+    });
+  }, t);
+  const url = await listen(createApp(undefined, { aiUrl }), t);
+
+  const res = await post(`${url}/api/posts`, { thread: 1, user: 1, text: `  ${'a'.repeat(2500)}  ` });
+  assert.equal(res.status, 201);
+  const created = await res.json();
+  assert.equal(created.text.length, 2000);
+  assert.deepEqual(received, [created.text]);
+});
+
 test('still publishes when the ai service is down', async (t) => {
   const url = await listen(createApp(undefined, { aiUrl: 'http://localhost:9' }), t);
   const res = await post(`${url}/api/posts`, { thread: 1, user: 2, text: 'Hola' });

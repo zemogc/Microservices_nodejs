@@ -128,6 +128,8 @@ function createApp() {
   router.post('/api/ai/moderate', async (ctx) => {
     const text = ctx.request.body?.text;
     if (typeof text !== 'string' || !text.trim()) ctx.throw(400, 'text is required');
+    // Posts are cut to 2000 characters before moderation: anything longer only burns AI budget
+    if (text.length > 2000) ctx.throw(400, 'text is too long');
 
     ctx.body = await run('moderate', () => claude.moderate(text), () => demo.moderate(text));
   });

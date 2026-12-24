@@ -56,6 +56,13 @@ test('answers 404 for unknown threads and 400 for bad input', async (t) => {
   assert.equal((await post(`${url}/api/ai/moderate`, { text: '' })).status, 400);
 });
 
+test('moderation refuses texts longer than a post can be', async (t) => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const url = await platform(t);
+  assert.equal((await post(`${url}/api/ai/moderate`, { text: 'a'.repeat(2000) })).status, 200);
+  assert.equal((await post(`${url}/api/ai/moderate`, { text: 'a'.repeat(2001) })).status, 400);
+});
+
 test('claude mode: sends a structured-output request and uses the parsed answer', async (t) => {
   let captured;
   // Minimal stand-in for the Messages API

@@ -15,7 +15,8 @@ function createApp(data = structuredClone(seed)) {
   });
 
   router.get('/api/users/:userId', (ctx) => {
-    const id = parseInt(ctx.params.userId);
+    // parseInt('2abc') is 2: only plain digits name a user
+    const id = /^\d+$/.test(ctx.params.userId) ? Number(ctx.params.userId) : NaN;
     const user = data.users.find((u) => u.id === id);
     if (!user) ctx.throw(404, 'User not found');
     ctx.body = user;

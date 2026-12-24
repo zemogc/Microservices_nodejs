@@ -25,6 +25,14 @@ test('creates a thread and serves it by id', async (t) => {
   assert.deepEqual(fetched, created);
 });
 
+test('an id with trailing characters is not read as another thread', async (t) => {
+  const url = await listen(createApp(), t);
+  assert.equal((await fetch(`${url}/api/threads/1`)).status, 200);
+  for (const id of ['1abc', '1.5']) {
+    assert.equal((await fetch(`${url}/api/threads/${id}`)).status, 404, id);
+  }
+});
+
 test('rejects invalid threads', async (t) => {
   const url = await listen(createApp(), t);
   assert.equal((await post(`${url}/api/threads`, { title: '', createdBy: 1 })).status, 400);

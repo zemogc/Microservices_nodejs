@@ -18,7 +18,8 @@ function createApp(data = structuredClone(seed)) {
   });
 
   router.get('/api/threads/:threadId', (ctx) => {
-    const id = parseInt(ctx.params.threadId);
+    // parseInt('1abc') is 1: only plain digits name a thread
+    const id = /^\d+$/.test(ctx.params.threadId) ? Number(ctx.params.threadId) : NaN;
     const thread = data.threads.find((t) => t.id === id);
     if (!thread) ctx.throw(404, 'Thread not found');
     ctx.body = thread;

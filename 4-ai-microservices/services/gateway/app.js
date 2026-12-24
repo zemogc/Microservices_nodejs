@@ -25,6 +25,9 @@ const LIVE_EVENTS = { '/api/posts': 'post', '/api/threads': 'thread' };
 
 const MAX_BODY_BYTES = 100 * 1024;
 
+// The services' routers also answer '/api/posts/', so rules keyed on a path ignore trailing slashes
+const routePath = (ctx) => ctx.path.replace(/(.)\/+$/, '$1');
+
 async function readBody(ctx) {
   const chunks = [];
   let size = 0;
@@ -128,7 +131,7 @@ function createApp() {
 
   // Every new post also triggers an AI moderation call, so it shares the AI budget
   const aiLimit = rateLimit({ limit: Number(process.env.AI_RATE_LIMIT) || 20 });
-  const usesAi = (ctx) => ctx.method === 'POST' && (ctx.path.startsWith('/api/ai/') || ctx.path === '/api/posts');
+  const usesAi = (ctx) => ctx.method === 'POST' && (ctx.path.startsWith('/api/ai/') || routePath(ctx) === '/api/posts');
   app.use((ctx, next) => (usesAi(ctx) ? aiLimit(ctx, next) : next()));
 
   router.get('/api/health', async (ctx) => {
@@ -153,7 +156,7 @@ function createApp() {
     await proxy(ctx, services()[route[1]], obs.forward(ctx));
 
     // Tell every open browser about what was just created
-    const created = LIVE_EVENTS[ctx.path];
+    const created = LIVE_EVENTS[routePath(ctx)];
     if (ctx.method === 'POST' && ctx.status === 201 && created) {
       try {
         events.publish(created, { requestId: ctx.state.requestId, item: JSON.parse(ctx.body.toString()) });

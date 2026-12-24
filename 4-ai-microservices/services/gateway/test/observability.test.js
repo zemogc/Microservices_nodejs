@@ -82,3 +82,26 @@ test('sends security headers', async (t) => {
   assert.match(res.headers.get('content-security-policy'), /script-src 'self'/);
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
 });
+
+test('a trailing slash does not skip the AI rate limit or the live event', async (t) => {
+  process.env.AI_RATE_LIMIT = '1';
+  t.after(() => delete process.env.AI_RATE_LIMIT);
+  process.env.POSTS_URL = await listen((req, res) => {
+    res.statusCode = 201;
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ id: 5, text: 'con barra' }));
+  }, t);
+  const url = await listen(createApp(), t);
+
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const stream = await fetch(`${url}/api/events`, { signal: controller.signal });
+  const reader = stream.body.getReader();
+  await reader.read(); // retry: line
+
+  const call = () => fetch(`${url}/api/posts/`, { method: 'POST', body: '{}' });
+  assert.equal((await call()).status, 201);
+  const { value } = await reader.read();
+  assert.match(new TextDecoder().decode(value), /event: post/);
+  assert.equal((await call()).status, 429);
+});

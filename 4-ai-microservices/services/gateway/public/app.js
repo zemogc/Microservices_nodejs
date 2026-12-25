@@ -58,16 +58,21 @@ function renderUsers() {
 }
 
 function renderThreadList() {
+  // Rehacer la lista destruye el enlace que tenía el foco (al abrir un hilo con el
+  // teclado o al llegar un mensaje en vivo): se le devuelve al enlace equivalente.
+  const focusedHref = document.activeElement?.closest?.('#thread-list a')?.getAttribute('href');
   $('#thread-list').innerHTML = state.threads
     .map((t) => {
       const count = state.posts.filter((p) => p.thread === t.id).length;
-      const active = state.currentThread?.id === t.id ? 'active' : '';
-      return `<li><a href="#/thread/${t.id}" class="${active}">
+      const isActive = state.currentThread?.id === t.id;
+      const active = isActive ? 'class="active" aria-current="page"' : '';
+      return `<li><a href="#/thread/${t.id}" ${active}>
         <div class="title">${esc(t.title)}</div>
         <div class="meta"><span class="tag">${esc(t.tag)}</span><span>💬 ${count}</span><span>@${esc(userById(t.createdBy).username)}</span></div>
       </a></li>`;
     })
     .join('');
+  if (focusedHref) $(`#thread-list a[href="${focusedHref}"]`)?.focus();
 }
 
 function postHtml(p) {
@@ -187,6 +192,8 @@ function publish(event) {
       state.posts.push(post);
       renderThread();
       renderThreadList();
+      // El formulario se acaba de rehacer: el foco vuelve al cuadro de texto, no a <body>.
+      $('#post-text').focus();
       toast('Mensaje publicado ✔');
     } catch (err) {
       if (err.data?.moderation) {

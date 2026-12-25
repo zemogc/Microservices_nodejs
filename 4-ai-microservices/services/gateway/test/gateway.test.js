@@ -47,6 +47,15 @@ test('serves the web app', async (t) => {
   assert.match(html, /Ooo Forum/);
 });
 
+test('the message boxes stop at the 2000 characters a post keeps', async (t) => {
+  // Without maxlength a longer message was published cut short without telling the user
+  const url = await listen(createApp(), t);
+  const html = await (await fetch(`${url}/`)).text();
+  const script = await (await fetch(`${url}/app.js`)).text();
+  assert.match(html, /<textarea name="text"[^>]*maxlength="2000"/);
+  assert.match(script, /<textarea id="post-text"[^>]*maxlength="2000"/);
+});
+
 test('pushes new posts to browsers listening on /api/events', async (t) => {
   process.env.POSTS_URL = await listen((req, res) => {
     res.statusCode = 201;

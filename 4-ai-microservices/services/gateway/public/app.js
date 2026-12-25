@@ -113,7 +113,7 @@ function renderThread() {
     <div class="posts">${posts.map(postHtml).join('')}</div>
 
     <form class="composer" id="composer">
-      <textarea id="post-text" rows="3" placeholder="Escribe una respuesta… (la IA la modera antes de publicarla)"></textarea>
+      <textarea id="post-text" maxlength="2000" rows="3" placeholder="Escribe una respuesta… (la IA la modera antes de publicarla)"></textarea>
       <div class="actions">
         <button type="button" class="btn btn-ghost" id="suggest-btn">💡 Sugerir respuesta</button>
         <button type="submit" class="btn" id="publish-btn">Publicar</button>

@@ -24,6 +24,13 @@ async function moderate(text, aiUrl, headers) {
 // parseInt('2abc') is 2: only plain digits name a thread or a user
 const toId = (raw) => (/^\d+$/.test(raw) ? Number(raw) : NaN);
 
+// slice() counts UTF-16 units: an emoji on the limit lost its second half and the post
+// was stored with a lone surrogate (shown as «�»), so a split pair is dropped whole
+const cut = (text, max) => {
+  const head = text.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(head) ? head.slice(0, -1) : head;
+};
+
 function createApp(data = structuredClone(seed), { aiUrl = process.env.AI_URL } = {}) {
   const app = new Koa();
   const router = new Router();
@@ -55,7 +62,7 @@ function createApp(data = structuredClone(seed), { aiUrl = process.env.AI_URL } 
 
     // Moderate exactly what gets published: the full body (up to 100 kB) could get a post
     // rejected for text that, cut to 2000 characters, would never have been stored.
-    const clean = text.trim().slice(0, 2000);
+    const clean = cut(text.trim(), 2000);
     const verdict = await moderate(clean, aiUrl, obs.forward(ctx));
     if (verdict && verdict.allowed === false) {
       ctx.status = 422;

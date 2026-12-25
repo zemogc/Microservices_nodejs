@@ -86,3 +86,14 @@ test('validates the payload', async (t) => {
   assert.equal((await post(`${url}/api/posts`, { thread: 1, user: 2, text: '   ' })).status, 400);
   assert.equal((await post(`${url}/api/posts`, { thread: '1', user: 2, text: 'hola' })).status, 400);
 });
+
+test('cutting a long post never leaves half of an emoji', async (t) => {
+  // '😀' is two UTF-16 units: slice(0, 2000) kept only the first one when it fell on the limit
+  const url = await listen(createApp(undefined, { aiUrl: null }), t);
+
+  const res = await post(`${url}/api/posts`, { thread: 1, user: 2, text: `${'a'.repeat(1999)}😀 y más` });
+  assert.equal(res.status, 201);
+  const { text } = await res.json();
+  assert.equal(text, 'a'.repeat(1999));
+  assert.ok(text.isWellFormed());
+});

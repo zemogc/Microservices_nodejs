@@ -40,6 +40,11 @@ async function loadForum(headers) {
   return { threads: allThreads ?? [], posts: allPosts ?? [], users: allUsers ?? [] };
 }
 
+// parseInt('2abc'), parseInt(2.5) and parseInt(1e21) give 2, 2 and 1: only a whole
+// number or plain digits name a thread or a user
+const toId = (value) =>
+  Number.isSafeInteger(value) && value >= 0 ? value : typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+
 // Summaries only change when a thread gets new posts, so the key includes the last post id
 const MAX_CACHED = 200;
 const summaryKey = ({ thread, posts }) => `${thread.id}:${posts.length}:${posts.at(-1)?.id ?? 0}`;
@@ -76,7 +81,7 @@ function createApp() {
   });
 
   router.post('/api/ai/summarize', async (ctx) => {
-    const threadId = parseInt(ctx.request.body?.threadId);
+    const threadId = toId(ctx.request.body?.threadId);
     if (!Number.isInteger(threadId)) ctx.throw(400, 'threadId is required');
     const thread = await loadThread(threadId, obs.forward(ctx));
     if (!thread) ctx.throw(404, 'Thread not found');
@@ -110,8 +115,8 @@ function createApp() {
   });
 
   router.post('/api/ai/suggest-reply', async (ctx) => {
-    const threadId = parseInt(ctx.request.body?.threadId);
-    const userId = parseInt(ctx.request.body?.userId);
+    const threadId = toId(ctx.request.body?.threadId);
+    const userId = toId(ctx.request.body?.userId);
     if (!Number.isInteger(threadId) || !Number.isInteger(userId)) ctx.throw(400, 'threadId and userId are required');
     const thread = await loadThread(threadId, obs.forward(ctx));
     if (!thread) ctx.throw(404, 'Thread not found');

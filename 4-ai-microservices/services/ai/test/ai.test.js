@@ -56,6 +56,17 @@ test('answers 404 for unknown threads and 400 for bad input', async (t) => {
   assert.equal((await post(`${url}/api/ai/moderate`, { text: '' })).status, 400);
 });
 
+test('a threadId or userId that is not a whole id is a 400, not another thread', async (t) => {
+  // parseInt('2abc'), parseInt(2.5) and parseInt(1e21) gave 2, 2 and 1: another thread got summarized
+  delete process.env.ANTHROPIC_API_KEY;
+  const url = await platform(t);
+  for (const threadId of ['2abc', 2.5, 1e21, '']) {
+    assert.equal((await post(`${url}/api/ai/summarize`, { threadId })).status, 400, String(threadId));
+  }
+  assert.equal((await post(`${url}/api/ai/suggest-reply`, { threadId: 3, userId: '5x' })).status, 400);
+  assert.equal((await post(`${url}/api/ai/summarize`, { threadId: '2' })).status, 200);
+});
+
 test('moderation refuses texts longer than a post can be', async (t) => {
   delete process.env.ANTHROPIC_API_KEY;
   const url = await platform(t);

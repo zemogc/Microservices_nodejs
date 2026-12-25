@@ -21,6 +21,9 @@ async function moderate(text, aiUrl, headers) {
   }
 }
 
+// parseInt('2abc') is 2: only plain digits name a thread or a user
+const toId = (raw) => (/^\d+$/.test(raw) ? Number(raw) : NaN);
+
 function createApp(data = structuredClone(seed), { aiUrl = process.env.AI_URL } = {}) {
   const app = new Koa();
   const router = new Router();
@@ -35,12 +38,12 @@ function createApp(data = structuredClone(seed), { aiUrl = process.env.AI_URL } 
   });
 
   router.get('/api/posts/in-thread/:threadId', (ctx) => {
-    const id = parseInt(ctx.params.threadId);
+    const id = toId(ctx.params.threadId);
     ctx.body = data.posts.filter((post) => post.thread === id);
   });
 
   router.get('/api/posts/by-user/:userId', (ctx) => {
-    const id = parseInt(ctx.params.userId);
+    const id = toId(ctx.params.userId);
     ctx.body = data.posts.filter((post) => post.user === id);
   });
 

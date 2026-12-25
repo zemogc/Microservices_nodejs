@@ -23,6 +23,15 @@ test('filters posts by thread and by user', async (t) => {
   assert.ok(byUser.every((p) => p.user === 1));
 });
 
+test('a malformed id filters nothing instead of the posts of another id', async (t) => {
+  // parseInt('2abc') is 2: /in-thread/2abc listed the posts of thread 2
+  const url = await listen(createApp(undefined, { aiUrl: null }), t);
+  for (const id of ['2abc', '2.5', '0x2', '-2', '%202']) {
+    assert.deepEqual(await (await fetch(`${url}/api/posts/in-thread/${id}`)).json(), [], id);
+    assert.deepEqual(await (await fetch(`${url}/api/posts/by-user/${id.replace('2', '1')}`)).json(), [], id);
+  }
+});
+
 test('publishes a post approved by the ai service', async (t) => {
   const aiUrl = await listen(fakeAi({ allowed: true, reason: 'ok', mode: 'demo' }), t);
   const url = await listen(createApp(undefined, { aiUrl }), t);

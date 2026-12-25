@@ -53,3 +53,12 @@ test('the AI budget comes back once the minute is over', async (t) => {
   assert.equal(fresh.status, 200);
   assert.equal(fresh.headers.get('ratelimit-remaining'), '1');
 });
+
+test('behind the ALB a client cannot forge the address it is limited by', async (t) => {
+  // The ALB appends the address it saw to whatever X-Forwarded-For the client sent, so only the
+  // last entry is trustworthy: taking the first one let every request claim a fresh budget
+  const call = await gateway(t, { limit: 1, trustProxy: true });
+  assert.equal((await call('1.1.1.1, 10.0.0.1')).status, 200);
+  assert.equal((await call('2.2.2.2, 10.0.0.1')).status, 429);
+  assert.equal((await call('10.0.0.1')).status, 429);
+});

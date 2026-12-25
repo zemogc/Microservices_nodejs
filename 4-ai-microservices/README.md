@@ -125,7 +125,7 @@ Variables del `gateway`:
 | Variable | Por defecto | Descripción |
 |----------|-------------|-------------|
 | `AI_RATE_LIMIT` | `20` | Llamadas con IA por cliente y minuto |
-| `TRUST_PROXY` | `false` | Ponlo en `true` detrás de un ALB para leer la IP real de `X-Forwarded-For` |
+| `TRUST_PROXY` | `false` | Ponlo en `true` detrás de un ALB para leer la IP real de `X-Forwarded-For` (solo la última entrada, la que añade el ALB) |
 
 Los datos viven en memoria y se reinician con cada arranque, igual que en las partes anteriores.
 

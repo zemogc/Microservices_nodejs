@@ -116,8 +116,10 @@ async function probe(name, url) {
 
 function createApp() {
   const app = new Koa();
-  // Behind an ALB the client address comes in X-Forwarded-For
+  // Behind an ALB the client address comes in X-Forwarded-For. The ALB appends the address it
+  // saw to whatever the client sent, so only the last entry can be trusted for the AI limit
   app.proxy = process.env.TRUST_PROXY === 'true';
+  app.maxIpsCount = 1;
   const router = new Router();
   const events = createEventHub();
   // A browser closing its /api/events stream is routine, not an error worth logging

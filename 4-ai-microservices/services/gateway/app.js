@@ -25,8 +25,12 @@ const LIVE_EVENTS = { '/api/posts': 'post', '/api/threads': 'thread' };
 
 const MAX_BODY_BYTES = 100 * 1024;
 
+// The path the service will see: fetch(target + ctx.url) resolves dot segments, so
+// '/api/posts/.', '/api/posts/%2e' or '/api/threads/../posts' all reach POST /api/posts/
+const servicePath = (ctx) => new URL(`http://gateway${ctx.path}`).pathname;
+
 // The services' routers also answer '/api/posts/', so rules keyed on a path ignore trailing slashes
-const routePath = (ctx) => ctx.path.replace(/(.)\/+$/, '$1');
+const routePath = (ctx) => servicePath(ctx).replace(/(.)\/+$/, '$1');
 
 async function readBody(ctx) {
   const chunks = [];
@@ -131,7 +135,7 @@ function createApp() {
 
   // Every new post also triggers an AI moderation call, so it shares the AI budget
   const aiLimit = rateLimit({ limit: Number(process.env.AI_RATE_LIMIT) || 20 });
-  const usesAi = (ctx) => ctx.method === 'POST' && (ctx.path.startsWith('/api/ai/') || routePath(ctx) === '/api/posts');
+  const usesAi = (ctx) => ctx.method === 'POST' && (servicePath(ctx).startsWith('/api/ai/') || routePath(ctx) === '/api/posts');
   app.use((ctx, next) => (usesAi(ctx) ? aiLimit(ctx, next) : next()));
 
   router.get('/api/health', async (ctx) => {
@@ -151,7 +155,8 @@ function createApp() {
 
   app.use(router.routes());
   app.use(async (ctx, next) => {
-    const route = ROUTES.find(([prefix]) => ctx.path === prefix || ctx.path.startsWith(`${prefix}/`));
+    const target = servicePath(ctx);
+    const route = ROUTES.find(([prefix]) => target === prefix || target.startsWith(`${prefix}/`));
     if (!route) return next();
     await proxy(ctx, services()[route[1]], obs.forward(ctx));
 

@@ -164,7 +164,7 @@ curl -X POST localhost:8080/api/posts -H 'content-type: application/json' \
 npm test
 ```
 
-Son 31 pruebas con `node:test`, sin dependencias extra. Cubren cada servicio, el gateway (proxy, rate limit, SSE, cabeceras) y el
+Son 38 pruebas con `node:test`, sin dependencias extra. Cubren cada servicio, el gateway (proxy, rate limit, SSE, cabeceras) y el
 servicio de IA en ambos modos. El modo Claude se prueba contra un servidor falso de la Messages API
 que valida el modelo, el `effort` y el esquema JSON que se envían.
 

@@ -4,6 +4,13 @@ const { bodyParser } = require('@koa/bodyparser');
 const seed = require('./db.json');
 const { observability } = require('./observability');
 
+// slice() counts UTF-16 units: an emoji on the limit would keep only its first half
+// (a lone surrogate, shown as «�»), so a split pair is dropped whole
+const cut = (text, max) => {
+  const head = text.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(head) ? head.slice(0, -1) : head;
+};
+
 function createApp(data = structuredClone(seed)) {
   const app = new Koa();
   const router = new Router();
@@ -34,9 +41,9 @@ function createApp(data = structuredClone(seed)) {
 
     const thread = {
       id: nextId++,
-      title: title.trim().slice(0, 120),
+      title: cut(title.trim(), 120),
       createdBy,
-      tag: (label || 'general').slice(0, 24),
+      tag: cut(label || 'general', 24),
       createdAt: new Date().toISOString(),
     };
     data.threads.push(thread);

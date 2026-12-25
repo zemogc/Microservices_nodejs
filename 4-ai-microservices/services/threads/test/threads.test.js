@@ -48,3 +48,14 @@ test('a missing, null or blank tag becomes "general"', async (t) => {
   const tagged = await (await post(`${url}/api/threads`, { title: 'Con etiqueta', createdBy: 1, tag: '  eventos ' })).json();
   assert.equal(tagged.tag, 'eventos');
 });
+
+test('cutting a long title or tag never leaves half of an emoji', async (t) => {
+  // slice(0, 120) kept only the first UTF-16 unit of an emoji sitting on the limit
+  const url = await listen(createApp(), t);
+
+  const res = await post(`${url}/api/threads`, { title: `${'t'.repeat(119)}🎸 extra`, createdBy: 1, tag: `${'e'.repeat(23)}🎵` });
+  assert.equal(res.status, 201);
+  const thread = await res.json();
+  assert.equal(thread.title, 't'.repeat(119));
+  assert.equal(thread.tag, 'e'.repeat(23));
+});

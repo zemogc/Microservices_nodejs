@@ -112,7 +112,7 @@ function renderThread() {
         </div>
         <button class="btn btn-ai" id="summarize-btn">Resumir hilo</button>
       </div>
-      <div id="ai-result"></div>
+      <div id="ai-result" aria-live="polite"></div>
     </div>
 
     <div class="posts">${posts.map(postHtml).join('')}</div>
@@ -139,6 +139,8 @@ function aiMeta(r) {
 /* ---------- Actions ---------- */
 
 async function withLoading(btn, fn) {
+  // Deshabilitar el botón con el foco lo manda a <body>: se le devuelve al terminar.
+  const hadFocus = document.activeElement === btn;
   btn.disabled = true;
   btn.classList.add('loading');
   try {
@@ -148,6 +150,7 @@ async function withLoading(btn, fn) {
   } finally {
     btn.disabled = false;
     btn.classList.remove('loading');
+    if (hadFocus && btn.isConnected && document.activeElement === document.body) btn.focus();
   }
 }
 

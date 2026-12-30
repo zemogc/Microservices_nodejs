@@ -1,4 +1,5 @@
 const test = require('node:test');
+const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { listen } = require('../../../test-helpers');
 const users = require('../../users/app');
@@ -54,6 +55,23 @@ test('the message boxes stop at the 2000 characters a post keeps', async (t) => 
   const script = await (await fetch(`${url}/app.js`)).text();
   assert.match(html, /<textarea name="text"[^>]*maxlength="2000"/);
   assert.match(script, /<textarea id="post-text"[^>]*maxlength="2000"/);
+});
+
+test('dates from another year show the year', async (t) => {
+  // Without it, on 1 January a post from the night before read «31 dic, 22:00», the same as
+  // one from this coming December
+  const url = await listen(createApp(), t);
+  const script = await (await fetch(`${url}/app.js`)).text();
+  const source = script.match(/^const fmtDate = .*$/m)?.[0];
+  assert.ok(source, 'app.js defines fmtDate');
+  const fmtDate = vm.runInNewContext(`${source.replace(/^const fmtDate = /, '(').replace(/;$/, '')})`);
+
+  const newYear = new Date(2027, 0, 1, 9, 0);
+  const lastNight = new Date(2026, 11, 31, 22, 0).toISOString();
+  assert.match(fmtDate(lastNight, newYear), /2026/);
+  assert.match(fmtDate(lastNight, newYear), /31/);
+  const thisMorning = new Date(2027, 0, 1, 8, 30).toISOString();
+  assert.doesNotMatch(fmtDate(thisMorning, newYear), /2027/);
 });
 
 test('pushes new posts to browsers listening on /api/events', async (t) => {

@@ -7,7 +7,8 @@ const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const userById = (id) => state.users.find((u) => u.id === id) ?? { name: `Usuario ${id}`, username: '?', color: '#64748b' };
 const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const fmtDate = (iso) => new Date(iso).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+// The year only when it is not this one: without it, a post from 31 Dec read the same on 1 Jan as one from next December
+const fmtDate = (iso, now = new Date()) => { const d = new Date(iso); return d.toLocaleString('es', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }); };
 
 // Every API call goes through the gateway and is shown in the request log
 async function api(path, options = {}) {
